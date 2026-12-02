@@ -1,0 +1,86 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String        @id @default(cuid())
+  name         String
+  email        String        @unique
+  passwordHash String
+  role         String        @default("PIC_CS") // ADMIN | PIC_CS
+  phone        String?
+  avatarColor  String        @default("#2563EB")
+  isActive     Boolean       @default(true)
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  leads            Lead[]        @relation("LeadPic")
+  followUpLogs     FollowUpLog[]
+  createdCustomers Customer[]    @relation("CustomerCreatedBy")
+  updatedCustomers Customer[]    @relation("CustomerUpdatedBy")
+}
+
+model Customer {
+  id           String   @id @default(cuid())
+  customerCode String   @unique // CUST-YYYYMM-XXXX
+  name         String
+  phone        String   @unique // Normalized 628...
+  company      String?
+  city         String?
+  notes        String?
+  createdById  String?
+  createdBy    User?    @relation("CustomerCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  updatedById  String?
+  updatedBy    User?    @relation("CustomerUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
+  leads        Lead[]
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([createdAt])
+}
+
+model Lead {
+  id               String        @id @default(cuid())
+  customerId       String
+  customer         Customer      @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  customerCode     String        // Salinan kode pelanggan (CUST-YYYYMM-XXXX)
+  name             String
+  phone            String        // Normalized 628...
+  company          String?
+  city             String?
+  source           String        @default("WHATSAPP") // WHATSAPP | INSTAGRAM | TIKTOK | WEBSITE | REFERRAL | OFFLINE
+  productInterest  String?
+  status           String        @default("NEW_LEAD") // NEW_LEAD | CONTACTED | QUALIFIED | PROPOSAL | NEGOTIATION | CLOSED_WON | CLOSED_LOST
+  priority         String        @default("MEDIUM")   // HIGH | MEDIUM | LOW
+  estimatedValue   Int           @default(0)
+  nextFollowUpDate DateTime?
+  notes            String?
+  picId            String?
+  pic              User?         @relation("LeadPic", fields: [picId], references: [id], onDelete: SetNull)
+  followUpLogs     FollowUpLog[]
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+
+  @@index([customerId])
+  @@index([status])
+  @@index([picId])
+  @@index([nextFollowUpDate])
+}
+
+model FollowUpLog {
+  id               String    @id @default(cuid())
+  leadId           String
+  lead             Lead      @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  userId           String
+  user             User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  channel          String    @default("WHATSAPP") // WHATSAPP | PHONE | MEETING | EMAIL | NOTE
+  note             String
+  nextFollowUpDate DateTime?
+  createdAt        DateTime  @default(now())
+
+  @@index([leadId])
+}

@@ -1,0 +1,21 @@
+# Dependencies
+node_modules/
+
+# Environment variables (JANGAN pernah di-push ke GitHub!)
+.env
+.env.local
+.env.*.local
+
+# Build outputs
+app/.next/
+app/out/
+server/dist/
+
+# Local SQLite database
+server/prisma/*.db
+server/prisma/*.db-journal
+
+# Logs & OS files
+*.log
+.DS_Store
+Thumbs.db
